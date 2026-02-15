@@ -2,107 +2,70 @@ name: Daily Project Metrics Generation
 
 on:
   schedule:
-    - cron: "0 0 * * *"
-  workflow_dispatch:
-
-concurrency:
-  group: metrics-main
-  cancel-in-progress: true
+    - cron: "0 0 * * *" # Runs at 00:00 UTC every day
+  workflow_dispatch: # Allows manual trigger from the GitHub UI
 
 jobs:
   generate_and_commit_metrics:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      pull-requests: write
-
+      contents: write # Give the default GITHUB_TOKEN write permission to commit and push the added or changed files to the repository.
+      pull-requests: write # Requires you go to Settings>Actions>Workflow Permissions>"Allow GitHub Actions to create and approve pull requests"
     steps:
-      # 1️⃣ Checkout repo
-      - name: Checkout repository
+      - name: Checkout Local Repo
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      # 2️⃣ Checkout metrics generator
       - name: Checkout INSO GH Metrics code
         uses: actions/checkout@v4
         with:
           repository: Poggecci/INSO-GH-API-QUERY
           path: inso-gh-query-metrics
-
-      # 3️⃣ Python setup
       - name: Set up Python
         uses: actions/setup-python@v4
         with:
           python-version: "3.11"
-
-      # 4️⃣ Poetry
-      - name: Install Poetry
+      - name: Install poetry
         uses: abatilo/actions-poetry@v2
-
-      - name: Configure Poetry
+      - name: Setup a local virtual environment (if no poetry.toml file)
         run: |
-          cd inso-gh-query-metrics
-          poetry config virtualenvs.create true
-          poetry config virtualenvs.in-project true
-
-      - name: Cache virtual environment
-        uses: actions/cache@v3
+          poetry config virtualenvs.create true --local
+          poetry config virtualenvs.in-project true --local
+      - uses: actions/cache@v3
+        name: Define a cache for the virtual environment based on the dependencies lock file
         with:
-          path: inso-gh-query-metrics/.venv
-          key: venv-${{ hashFiles('inso-gh-query-metrics/poetry.lock') }}
-
-      # 5️⃣ Install deps
-      - name: Install dependencies
+          path: ./.venv
+          key: venv-${{ hashFiles('poetry.lock') }}
+      - name: Install the project dependencies
         run: |
           cd inso-gh-query-metrics
           poetry install
-
-      # 6️⃣ Run metrics
+        shell: bash
       - name: Run metrics generator
         run: |
           cd inso-gh-query-metrics
-          poetry run python src/generateMilestoneMetricsForActions.py \
-            ${{ github.workspace }}/gh_metrics_config.json
+          poetry run python src/generateMilestoneMetricsForActions.py ${{ github.workspace }}/gh_metrics_config.json
+        shell: bash
         env:
           GITHUB_API_TOKEN: ${{ secrets.GH_API_TOKEN }}
           ORGANIZATION: ${{ github.repository_owner }}
-
-      # 7️⃣ Move metrics
-      - name: Move Generated Metrics
+      - name: Move Generated Metrics to Source Repo
         run: |
-          mkdir -p metrics
-          mv inso-gh-query-metrics/*${{ github.repository_owner }}*.md metrics/
-
-      # 8️⃣ Commit to a branch (NOT main) + push
-      - name: Commit metrics to branch
+          mkdir -p ./metrics
+          mv inso-gh-query-metrics/*${{ github.repository_owner }}.md metrics/
+        shell: bash
+      - name: Auto Commit Results
+        uses: stefanzweifel/git-auto-commit-action@v4
+        with:
+          commit_message: "[Automated] Milestone Metrics Update"
+          branch: inso-metrics
+          push_options: "--force"
+          create_branch: true
+          file_pattern: metrics/*.md
+          commit_user_name: GitHub Action
+          commit_user_email: action@github.com
+          commit_author: GitHub Action <action@github.com>
+      - name: Create Pull Request
         run: |
-          BR="metrics/auto-update"
-
-          git config user.name "GitHub Action"
-          git config user.email "action@github.com"
-
-          git checkout -B "$BR"
-          git add metrics/*.md
-
-          # If no changes, stop gracefully
-          git diff --cached --quiet && echo "No changes to commit" && exit 0
-
-          git commit -m "[Automated] Milestone Metrics Update"
-
-          # Push branch using PAT (so it works even if GITHUB_TOKEN is restricted)
-          git push -u "https://x-access-token:${{ secrets.GH_API_TOKEN }}@github.com/${{ github.repository }}.git" "$BR" --force-with-lease
-
-      # 9️⃣ Create or update PR to main
-      - name: Create or update PR
+          gh pr create --base ${{ github.ref }} --head "inso-metrics" --title "[Automated] Milestone Metrics Update" --body "This is an automated pull request to update the milestone metrics." --repo ${{ github.repository }} || echo "Command failed: Unable to create pull request. It might be due to the branch already existing or lack of permissions."
         env:
-          GH_TOKEN: ${{ secrets.GH_API_TOKEN }}
-        run: |
-          BR="metrics/auto-update"
-          TITLE="[Automated] Milestone Metrics Update"
-          BODY="Automated metrics update. Please review and merge via merge queue."
-
-          # Create PR if it doesn't exist
-          gh pr view "$BR" --repo "${{ github.repository }}" >/dev/null 2>&1 && \
-            gh pr edit "$BR" --repo "${{ github.repository }}" --title "$TITLE" --body "$BODY" || \
-            gh pr create --repo "${{ github.repository }}" --base main --head "$BR" --title "$TITLE" --body "$BODY"
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
