@@ -120,7 +120,7 @@ export function ReportCreatePage() {
     const user = await supabase.auth.getUser();
     if (user?.data?.user?.email) {
       try {
-        await sendReportCreatedEmail(user.data.user.email, newReport.title);
+        await sendReportCreatedEmail(user.data.user.email, newReport.getTitle());
       } catch (err) {
         console.warn("Failed to send report created email", err);
       }
