@@ -3,6 +3,12 @@ import "./ReportCreatePage.css";
 import {Report, type Category, type ReportType} from "../ReportManagement/Reports";
 import { useNavigate } from "react-router-dom";
 import { storeReport } from "../ReportManagement/ReportDatabaseManagement";
+import { sendReportCreatedEmail } from "../UserProfilesAccount/NotificationService";
+
+import { supabase } from "../supabaseClient.ts";
+
+import { ImageUploadInput } from "../components/ImageUploadInput";
+
 
 const CATEGORIES: Category[] = [
   "ELECTRONICS",
@@ -31,7 +37,13 @@ export function ReportCreatePage() {
   const [tagInput, setTagInput] = useState("");
   const [tags, setTags] = useState<string[]>(["urgent", "campus"]);
   const [type, setType] = useState<ReportType>("LOST");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const[imageFile, setImageFile] = useState<File | undefined>(undefined);
+  const[imageUrl, setImageUrl] = useState<string| undefined>(undefined);
   const navigate = useNavigate();
+
+
 
   const isFormReady = useMemo(
     () => Boolean(title && date && location && description && category),
@@ -40,9 +52,27 @@ export function ReportCreatePage() {
 
   const handleAddTag = () => {
     const trimmed = tagInput.trim();
-    if (!trimmed || tags.includes(trimmed)) return;
+
+    if (!trimmed) return;
+
+    if (trimmed.length > 12) {
+      setErrorMessage("Tag must be 12 characters or less");
+      return;
+    }
+
+    if (tags.includes(trimmed)) {
+      setErrorMessage("Tag already exists");
+      return;
+    }
+
+    if (tags.length >= 10) {
+      setErrorMessage("Maximum of 10 tags reached");
+      return;
+    }
+
     setTags((prev) => [...prev, trimmed]);
     setTagInput("");
+    setErrorMessage(null);
   };
 
   const handleTagKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -56,7 +86,21 @@ export function ReportCreatePage() {
     setTags((prev) => prev.filter((t) => t !== tag));
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    let uploadedImageUrl : string | undefined =undefined;
+
+    if(imageFile){
+      const FileName = `${Date.now()}-${imageFile.name}`;
+
+      const { error } = await supabase.storage.from("ReportImages").upload(FileName, imageFile);
+
+      if(error){
+        console.error("Upload Error:", error);
+        return
+      }
+      const{data} = supabase.storage.from("ReportImages").getPublicUrl(FileName);
+      uploadedImageUrl =data.publicUrl;
+    }
     const newReport = Report.Create({
       title,
       description,
@@ -66,10 +110,22 @@ export function ReportCreatePage() {
       tags,
       createdBy: "temporary-user",
       type,
+      
+      imageUrl : uploadedImageUrl,
     });
   
-    storeReport(newReport);
-    
+    await storeReport(newReport);
+
+  // notify creator by email about report submission
+    const user = await supabase.auth.getUser();
+    if (user?.data?.user?.email) {
+      try {
+        await sendReportCreatedEmail(user.data.user.email, newReport.title);
+      } catch (err) {
+        console.warn("Failed to send report created email", err);
+      }
+    }
+
     navigate("/");
   };
 
@@ -149,6 +205,17 @@ export function ReportCreatePage() {
             />
           </label>
 
+
+          <label className="fullWidth">
+            <span>Image</span>
+            <ImageUploadInput
+              onValidFile={(file) => setImageFile(file)}
+              onClear={() => {setImageFile(undefined); setImageUrl(undefined)}}
+              
+            />
+          </label>     
+
+
           <label>
             <span>Category</span>
             <div className="pillGrid">
@@ -172,13 +239,36 @@ export function ReportCreatePage() {
                 <input
                   placeholder="Add tag and press Enter"
                   value={tagInput}
-                  onChange={(e) => setTagInput(e.target.value)}
+                  onChange={(e) => {
+                    const value = e.target.value;
+
+                    if (value.length > 12) {
+                      setErrorMessage("Tag must be 12 characters or less");
+                      return;
+                    }
+
+                    if (tags.length >= 10) {
+                      setErrorMessage("Maximum of 10 tags reached");
+                      return;
+                    }
+
+                    setTagInput(value);
+                    setErrorMessage(null);
+                  }}
                   onKeyDown={handleTagKey}
                 />
                 <button type="button" className="miniBtn" onClick={handleAddTag}>
                   Add
                 </button>
               </div>
+
+              {errorMessage && (
+                <div className="TagLimitError" role="alert">
+                  <span>⚠️</span>
+                  <span>{errorMessage}</span>
+                </div>
+              )}
+
               <div className="tagChips">
                 {tags.map((tag) => (
                   <span className="chip" key={tag}>
