@@ -1,0 +1,24 @@
+== Core Inventory Integrity Concerns Relevant to Verification
+
+This subsection keeps only the integrity concerns that directly affect verification of system behavior. The goal is not to restate a full catalog of runtime field-validation rules, but to identify the constraints that must hold for the tested behaviors to remain meaningful.
+
+The following integrity concerns are relevant to verification:
+
+* quantities must not become negative
+* item instances must reference valid item types and valid locations
+* expiration dates, when present, must remain logically valid
+* quantity-changing actions must create a corresponding transaction record
+* shared and personal household data must remain distinguishable where required
+* household participation changes must not leave invalid access relationships behind
+
+These concerns matter because incorrect stored data would invalidate later behaviors such as low-stock detection, expiration handling, synchronization, transaction history, and shared-household coordination.
+
+Within this section, these concerns are checked through tests and reviews such as:
+
+* checking that quantity updates do not produce invalid inventory states
+* checking that expiration handling behaves correctly when dates are present, missing, or unreadable
+* checking that quantity-changing actions preserve append-only transaction history
+* checking that synchronization does not break household, location, or membership relationships
+* checking that shared and personal purchase data remain correctly distinguishable
+
+Detailed field-level constraints and schema-oriented data rules are documented with the corresponding design and data-model material rather than in this validation and verification section.

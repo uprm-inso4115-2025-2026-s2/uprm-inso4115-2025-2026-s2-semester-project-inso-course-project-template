@@ -1,0 +1,32 @@
+== Duplicate Prevention Logic
+
+[NOTE]
+====
+This is a specific-topics reference summary. Full content is distributed across:
+
+* *Domain invariants (barcode uniqueness, normalization before insert, deterministic spend attachment)*  `requirements/domain-requirements/domain-requirements.adoc` (§ Prevention and data integrity, DR-15 through DR-17; barcode uniqueness DR-1)
+* *Detection hierarchy, normalization rules, and prevention workflow*  `descriptive/duplicate-item-criteria.adoc`
+* *Supabase query strategy, DB constraints, and Flutter integration*  `implementation/software-design/software-design.adoc` (§ Duplicate Prevention Implementation)
+* *Interface behavior (duplicate modals, near-duplicate confirmation)* → `requirements/interface-requirements/interface-requirements.adoc` (IR-09 through IR-12)
+====
+
+=== Objective
+
+Formally document the internal validation logic that prevents unintended duplicate entries before they are stored in the system.
+
+Applies to: Team 1 (Core Inventory) and Team 3 (Sharing & Budget).
+
+Scope: prevention logic that occurs BEFORE inserting new inventory records, BEFORE creating new Product definitions, and BEFORE committing Spend Events.
+
+Out of scope: post-insertion duplicate correction; budget edge-case conflict resolution (see: Edge Cases (Duplicates/Budget)).
+
+=== Prevention Principles (Quick Reference)
+
+. Duplicate prevention must occur before database insertion.
+. Barcode match is authoritative  it overrides name/brand differences.
+. Product definitions must be normalized before comparison.
+. Near-duplicates require explicit user confirmation before reuse.
+. Spend Events must only be created after duplicate resolution is finalized.
+. Prevention logic must be deterministic and reproducible.
+. No two Products may share an identical barcode (enforced at DB level).
+. Duplicate prevention decisions must be auditable.

@@ -1,0 +1,107 @@
+== Testing
+
+Testing is the main verification mechanism for this project. For Milestone 1, this section defines the verification approach, the main test types, and an initial set of representative test cases.
+
+=== Verification Strategy
+
+* *Code review:* all changes to `main` must go through a pull request reviewed by at least one teammate who did not author the change. Reviews check correctness against requirements, edge cases, terminology consistency, and whether tests were added or updated.
+* *Automated tests:* unit, integration, and verification tests run on pull requests and before merge. At minimum, affected tests must pass before changes are merged.
+* *Manual checks:* short repeatable smoke checks are performed after merges for stakeholder-visible behaviors such as item updates, alerts, and shared inventory consistency.
+
+=== Test Types
+
+* *Unit tests:* verify isolated rules such as threshold crossing, expiration handling, ownership changes, state transitions, and transaction creation.
+* *Integration tests:* verify persistence, retrieval, synchronization, and automation behavior across connected components.
+* *End-to-end tests:* verify complete workflows such as adding/editing items, triggering low-stock conditions, and generating alerts without duplication.
+* *UI tests:* verify that key screens present the correct state and controls for milestone features.
+
+=== State Model Coverage
+
+Verification uses the same alert and state vocabulary defined elsewhere in the project:
+
+* Stock-related states: `NORMAL` / `IN_STOCK`, `LOW_STOCK`, `OUT_OF_STOCK`
+* Expiration-related states: `Active`, `Expiring`, `Expired`, `Renewed`, `Deleted`
+
+Verification focuses on state transitions and deduplication behavior regardless of delivery mechanism.
+
+=== Initial Test Cases
+
+[cols="2,3,3",options="header"]
+|===
+|Test case |What it verifies |Related requirement/story
+
+|TC-INV-01
+|Add Item entry point exists on the main screen.
+|US-INV-01
+
+|TC-INV-02
+|Saved item appears immediately in inventory without manual refresh.
+|US-INV-01
+
+|TC-INV-03
+|Missing or unreadable expiration dates are treated as unknown; valid dates persist correctly.
+|US-INV-01
+
+|TC-INV-04
+|Editing an item updates stored metadata and dependent values.
+|US-INV-01
+
+|TC-INV-05
+|Each item shows its ownership indicator.
+|US-INV-02
+
+|TC-INV-06
+|Ownership and purchase information appear in item details when available.
+|US-INV-02
+
+|TC-INV-07
+|Changing an item from personal to shared propagates consistently after synchronization.
+|US-INV-02
+
+|TC-ALT-01
+|Low-stock state appears when quantity crosses the threshold.
+|US-ALT-01
+
+|TC-ALT-02
+|Custom thresholds persist and are used in later checks.
+|US-ALT-01
+
+|TC-ALT-03
+|Repeated low-stock conditions do not generate spammy duplicate alerts.
+|US-ALT-01
+
+|TC-AUTO-01
+|Scheduled sweep evaluates threshold and expiration boundaries correctly.
+|Automation behavior
+
+|TC-AUTO-02
+|Repeated scheduled checks without state change do not create duplicate alerts or list additions.
+|Automation behavior + deduplication
+
+|TC-EXP-01
+|Expiration states transition correctly from Active to Expiring to Expired.
+|Expiration behavior
+
+|TC-EXP-02
+|Renewed or deleted items do not keep emitting outdated expiration alerts.
+|Expiration behavior + deduplication
+
+|TC-TXN-01
+|Every quantity change creates an append-only transaction record with reason and timestamp.
+|Transaction tracking
+
+|TC-SB-01
+|Shared and personal spending data remain distinct for later summaries and splits.
+|US-SB-01, US-INV-02
+
+|TC-RPT-01
+|Dashboard aggregates update after synchronized changes.
+|US-RPT-01
+|===
+
+=== Definition of Done
+
+* The feature meets the mapped acceptance criteria for the target user story.
+* Relevant automated tests are added or updated and pass before merge.
+* Documentation is updated when terminology, rules, or domain behavior changes.
+* No unresolved review issues remain for correctness, edge cases, or traceability.

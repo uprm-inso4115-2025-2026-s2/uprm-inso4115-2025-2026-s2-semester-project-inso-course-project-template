@@ -1,0 +1,54 @@
+= Low Stock Threshold Strategies
+
+== Key Information:
+
+=== Issue #23
+=== Completed by: @Kemuel05
+
+== Low-Stock Judgment Strategies
+
+[cols="1,1,1,1"]
+|===
+|Strategy |Description |Pros |Cons
+
+|Fixed Quantity Threshold
+|The system performs a low-stock judgment when the quantity of an item type falls below a predefined low-stock threshold value.
+|Very simple to implement. Easy to understand. Requires no historical data.
+|Not adaptive to demand changes. The same threshold may not fit all item types.
+
+|Percentage-Based Threshold
+|The system performs a low-stock judgment when the quantity of an item type falls below a certain percentage of its maximum quantity.
+|More flexible than fixed thresholds. Scales better across different item types and quantities.
+|Requires knowing the maximum quantity. Still not demand-aware.
+
+|Reorder Point Model
+|The system calculates a reorder point based on average consumption and lead time, and performs a low-stock judgment when the quantity reaches that level.
+|More accurate for high-usage item types. Reduces risk of out-of-stock situations.
+|Requires historical consumption data and lead time tracking. More complex to implement.
+
+|Safety Stock Approach
+|The system maintains an additional buffer quantity to account for consumption variability and delays, and performs a low-stock judgment when quantity approaches the safety stock level.
+|Improves reliability. Handles uncertainty well.
+|More complex calculations. May be unnecessary for small or simple systems.
+|===
+
+== Best Practices for Low-Stock Judgment
+
+* Choose a low-stock judgment strategy that aligns with the system’s complexity and available tracked inventory records.
+* Avoid overly complex models that require precise consumption data if such data is not reliably available.
+* Prevent repeated alert / notification events by triggering them only when the quantity crosses the low-stock threshold.
+* Allow low-stock thresholds to be configurable per item type to support different consumption patterns and household behaviors.
+
+
+== Recommendation
+
+Based on the research, the recommended approach is a fixed quantity low-stock threshold with per item type configuration. This strategy offers a balance between simplicity and flexibility while remaining easy to implement within the project’s scope.
+
+A fixed low-stock threshold per item type is recommended because it balances simplicity and flexibility.
+More complex demand-based models were considered but are outside the scope of the system due to increased complexity.
+
+== Sources
+
+
+* https://abcsupplychain.com/optimize-reduce-inventory/
+* https://www.geeksforgeeks.org/inventory-management-system/
