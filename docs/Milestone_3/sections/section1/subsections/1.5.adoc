@@ -1,0 +1,10 @@
+=== *Derived Goals*
+
+Reduce Workload for Physical Offices:::
+Due to the platform's primary purpose of logging lost items, physical offices on campus that store lost items should see a decrease in workload regarding lost item management.
+
+Improve UPRM Campus Reputation:::
+The platform, as it currently stands, is limited to the UPRM campus and its members, those being students and faculty. The system being unique to the UPRM campus could increase the campus's reputation for outside members such as highschool students interested in enrolling.
+
+Increase Community Trust within UPRM:::
+As UPRM members see others using the platform to return lost items, these actions become normalized and could foster a culture within campus that makes members feel responsible for helping others recover lost items, increasing the overall trust within the community.

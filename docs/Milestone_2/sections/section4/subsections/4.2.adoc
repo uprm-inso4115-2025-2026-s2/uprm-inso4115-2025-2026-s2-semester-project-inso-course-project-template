@@ -1,0 +1,229 @@
+=== *Application Lifecycle Management and Tracing*
+
+==== Domain Stakeholders and Inventory Lifecycle
+:author: Adriel Bracero Gonzalez
+
+===== Executive Summary
+This lecture topic task connects the course material on domain stakeholders to the Inventory and Item Lifecycle design for the Lost and Found application. Using the lecture slides as a starting point, this document identifies stakeholder groups, produces persona artifacts, maps responsibilities (RACI) across lifecycle states, and extracts stakeholder-driven user stories. The goal is to ensure that technical design decisions (data model, custody logs, claim verification, retention/disposal) reflect domain needs, safety concerns, and operational realities.
+
+===== Scope and Objective
+*Scope:* Align stakeholder perspectives with the Inventory and Item Lifecycle (reported → cataloged → stored → pending_claim → claimed → disposed).  
+*Objective:* Produce a stakeholder catalog, six persona cards, a RACI matrix, and at least three stakeholder-driven backlog items with acceptance criteria so these results can feed directly into sprint planning and risk mitigation work already completed.
+
+===== Stakeholder Catalog (summary)
+[cols="1,1",options="header"]
+|===
+|Stakeholder |Role / Interest
+
+|Finder (reporter)
+|Person who finds and reports an item. Wants quick reporting and secure handover; concerned about privacy and recognition.
+
+|Owner (lost person)
+|Person who lost the item. Wants rapid discovery, strong proof-of-possession verification, and privacy.
+
+|Operations / Intake Staff
+|Campus/venue staff who catalog items and manage storage. Needs clear custody logging and simple intake UI.
+
+|Campus Security / Police
+|Responsible for safety-sensitive items and managing secure handoffs. Needs audit trails and coordination with operations.
+
+|IT / DevOps
+|Maintains the app, storage, and services. Focuses on secure defaults, monitoring, and backups.
+
+|Legal / Records
+|Advises on retention/disposition rules, evidence handling, and compliance (e.g., institutional rules).
+
+|Volunteers
+|Assist with intake; may have limited privileges. Need clear role boundaries and training.
+
+|Users / Public
+|General users browsing lost items, reporting, or claiming. Expect privacy protections and usability.
+
+|Auditor / Compliance Officer
+|May review custody logs, retention, and disposal records for audits or disputes.
+
+|Third-party services (storage, SMS)
+|Provide infrastructure. Must follow secure config and least privilege.
+|===
+
+===== Persona Cards (6)
+Each persona captures goals, fears, permissions, and 3 stakeholder-driven requirements (user stories).
+
+====== Persona: "Maria — Finder (Student)"
+*Role:* Student who finds items around campus.  
+*Goals:* Report quickly, attach photo, get anonymized acknowledgement.  
+*Fears:* Being contacted directly, exposing her contact info, long paperwork.  
+*Permissions:* Can create reports; cannot change custody logs.  
+*Top user stories*
+- As a Finder, I want to upload photos and a rough location so staff can catalog the item. **AC:** Image accepted, location attached, and confirmation sent to reporter with a reference ID.
+- As a Finder, I want my contact hidden from public listings. **AC:** Finder contact is private and only used to communicate via ephemeral tokens.
+- As a Finder, I want to mark an item as "sensitive" if it contains IDs. **AC:** Item flagged, staff notified for special handling.
+
+====== Persona: "Carlos — Owner (Student)"
+*Role:* Student who lost an item.  
+*Goals:* Find and claim my item quickly, with minimal proof required but secure.  
+*Fears:* Fraudulent claim, privacy leaks.  
+*Permissions:* Can initiate claim; cannot release item.  
+*Top user stories*
+- As an Owner, I want to search by image or keywords so I can find matches. **AC:** Search returns candidate items including image similarity if available.
+- As an Owner, I want to start a claim that sends a token to the reporter/staff. **AC:** Token sent and claim marked pending for staff verification.
+- As an Owner, I want to see what proof is required for pickup. **AC:** Claim page lists required proofs (e.g., serial number, photo of item).
+
+====== Persona: "Ana — Intake Staff"
+*Role:* Staff member cataloging items at lost-and-found.  
+*Goals:* Fast intake, accurate custody logs, minimal errors.  
+*Fears:* Missing chain-of-custody entries, disputes.  
+*Permissions:* Can set status, add custody entries, mark items stored/claimed.  
+*Top user stories*
+- As Staff, I want a guided intake form ensuring required fields are filled. **AC:** Form validation prevents incomplete intake submissions.
+- As Staff, I want to append custody entries with my staff ID. **AC:** Each custody action logs actor_id and timestamp immutably.
+- As Staff, I want to flag items for legal review. **AC:** Flagging workflow routes item to Legal queue.
+
+====== Persona: "Luis — Campus Security Officer"
+*Role:* Security responsible for dangerous or high-value items.  
+*Goals:* Ensure safe custody and coordinated handover.  
+*Fears:* Unauthorized releases, contested claims.  
+*Permissions:* Can place holds and require police-mediated pickup.  
+*Top user stories*
+- As Security, I want to place an item on hold pending police clearance. **AC:** Item status becomes 'hold' and prevents release until cleared.
+- As Security, I want to view full custody log for evidence. **AC:** Full log accessible only to authorized roles with audit trail.
+- As Security, I want to request additional owner verification steps. **AC:** System allows staff to require extra proofs and records their rationale.
+
+====== Persona: "Diego — IT / DevOps"
+*Role:* Platform operator maintaining services and storage.  
+*Goals:* Maintain uptime, secure storage, and logs.  
+*Fears:* Misconfigured storage exposing images, privilege misuse.  
+*Permissions:* Manage infra, rotate credentials.  
+*Top user stories*
+- As DevOps, I want private object storage with presigned URLs to limit exposure. **AC:** Images are stored private and presigned URLs expire within configured time.
+- As DevOps, I want alerts on unusual storage access patterns. **AC:** S3 access logs forwarded and alerts fire on threshold.
+- As DevOps, I want role-based access control for staff and volunteers. **AC:** RBAC configured and tested.
+
+====== Persona: "Rosa — Legal / Records"
+*Role:* Legal advisor for retention and disposition.  
+*Goals:* Ensure compliance with local laws and institutional policy.  
+*Fears:* Improper disposals triggering liability.  
+*Permissions:* Can require longer holds or special handling.  
+*Top user stories*
+- As Legal, I want configurable retention policies per category. **AC:** Admin UI allows policy per category (A/B/C).
+- As Legal, I want disposal approvals logged with approver id. **AC:** Disposal is blocked without recorded approval and reason.
+- As Legal, I want exportable custody logs for audits. **AC:** Logs exportable as CSV with signatures.
+
+===== RACI Matrix (key lifecycle actions)
+[cols="1,1,1,1,1,1,1",options="header"]
+|===
+|Action |Finder |Owner |Staff |Security |IT/DevOps |Legal
+
+|Report item |R |A |C |C |I |I
+|Catalog item |I |I |R |C |I |I
+|Store / label item |I |I |R |C |I |I
+|Initiate claim |I |R |I |I |I |I
+|Verify and release |I |I |R (staff) |A (security if sensitive) |I |C
+|Dispose / donate |I |I |R (staff) |C |I |A (legal approval)
+|===
+
+*RACI legend:* R = Responsible, A = Accountable, C = Consulted, I = Informed.
+
+===== Stakeholder-Driven User Stories (prioritized)
+1. **Mediated claim flow** (High priority) — _As an Owner, I want a secure token-based claim process that requires staff verification before release._ **AC:** Token generated and validated; staff records two verification cues; custody log updated.
+2. **Minimal PII exposure** (High) — _As a Finder, I want my contact hidden and communications mediated._ **AC:** Finder contact not shown publicly; platform mediates messages via ephemeral tokens.
+3. **Sensitive-item workflow** (Medium) — _As Security, I want the ability to mark items as 'sensitive' requiring police or staff-mediated pickup._ **AC:** Sensitive items set hold and cannot be released without authorized clearance.
+4. **Retention policy UI** (Medium) — _As Legal, I want configurable retention rules by category._ **AC:** Admin UI to set days per category; expected_hold_until computed.
+
+- **Verification burden:** Personas (Owner, Security) emphasize the need for strong, auditable verification (links to Mediated Claim and Custody Log mitigations). Follow-up: implement staff verification checklist (ticket).  
+- **Privacy design:** Finder and Owner personas require minimal PII exposure (links to M2 Minimal PII mitigation). Follow-up: review UI/UX to remove direct contact display.  
+- **Operational control:** Staff and Security need RBAC and immutable logs (links to M3 and M6). Follow-up: add RBAC (Role-Based Access Control) stories and log retention tickets.
+
+===== References
+- entity["organization","NIST","nist"]. "Risk Management Framework." NIST Special Publication 800-37 Revision 2, National Institute of Standards and Technology, 2018, https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-37r2.pdf.  
+- entity["organization","OWASP","web security org"]. "Threat Modeling." OWASP Foundation, https://owasp.org/www-project-threat-dragon/.  
+- entity["organization","Nielsen Norman Group","ux research firm"]. "Personas and Scenarios." Nielsen Norman Group, https://www.nngroup.com/topic/personas/.
+
+---
+==== Requirement Dependency Mapping
+:author: Ivanier Bellido
+
+This section documents requirement dependencies across major functional modules of the Lost & Found system. Software requirements rarely exist in isolation. Many depend on the existence, correctness, or timing of other requirements in order to provide meaningful functionality.
+
+This analysis identifies logical requirement dependencies and explains how they affect implementation sequencing, integration planning, and coordination between modules such as authentication, reporting, search, moderation, and notifications.
+
+[discrete]
+===== Dependency Types
+
+For this analysis, requirement dependencies are grouped into the following types:
+
+* *Prerequisite dependency*: one requirement must exist before another can function correctly.
+* *Enabling dependency*: one requirement significantly improves or activates the usefulness of another.
+* *Bidirectional dependency*: two requirements influence each other and must be designed with mutual awareness.
+* *Integration dependency*: separate modules must exchange data or behavior correctly for both requirements to work as intended.
+
+[discrete]
+===== Requirement Dependency Table
+
+[cols="1,3,2,4"]
+|===
+| ID | Dependency Relationship | Type | Explanation
+
+| D1
+| Authentication depends on institutional email validation
+| Prerequisite
+| Access control for the platform depends on verifying that users belong to the UPRM community. Without institutional email validation, authenticated access cannot be enforced consistently.
+
+| D2
+| Report creation depends on authenticated user access
+| Prerequisite
+| If the system restricts usage to institutional users, then submitting lost or found reports depends on prior authentication.
+
+| D3
+| Search and filtering depend on structured report data
+| Prerequisite
+| Search by category, date, or location only works properly if reports are submitted with standardized and complete fields.
+
+| D4
+| Potential-match notifications depend on report creation and searchable item data
+| Enabling
+| The notification system only becomes useful after lost and found reports exist and contain enough structured information to support matching logic.
+
+| D5
+| Moderation depends on report visibility and report submission workflow
+| Integration
+| Administrative review can only occur if reports are submitted into the platform and exposed through an appropriate moderation process.
+
+| D6
+| Controlled visibility depends on authentication and report data design
+| Integration
+| Limiting exposure of personal information requires both secure user access and careful design of what report information is displayed.
+
+| D7
+| Image upload depends on report submission
+| Prerequisite
+| Images are attached as part of a lost or found report, so image handling cannot exist independently from reporting functionality.
+
+| D8
+| Matching efficiency depends on both report quality and search/filter mechanisms
+| Bidirectional
+| Better reports improve search results, while better search/filter features increase the practical usefulness of reported data. Each strengthens the other.
+
+|===
+
+[discrete]
+===== Dependency Impact on Development Planning
+
+The identified dependencies suggest that implementation should follow a logical sequence rather than treating all modules as independent. Authentication and data structure definition should be addressed early because they support reporting, visibility control, and access restrictions. Reporting functionality should also be implemented before advanced search, matching, and notification features because those later capabilities depend on the existence of structured report data. 
+
+This dependency structure also affects integration across teams. The team working on authentication must coordinate with teams responsible for reporting and controlled visibility. Likewise, teams developing notifications or moderation features depend on the structure and lifecycle of reports being clearly defined. This means dependency awareness reduces duplicated work and lowers the risk of integration conflicts. :contentReference[oaicite:2]{index=2}
+
+[discrete]
+===== Analysis
+
+The Lost & Found platform shows a layered dependency structure. Core foundational requirements include authentication, institutional access control, and structured reporting. These support intermediate capabilities such as search, filtering, and controlled visibility. More advanced or supportive functions such as notifications, moderation, and potential matching depend on those earlier layers.
+
+This analysis shows that dependencies are not only technical but also organizational. Some requirements depend on shared agreements about data fields, visibility rules, and responsibility boundaries across teams. Documenting these dependencies helps establish a more coherent implementation order and improves traceability within the requirements documentation.
+
+[discrete]
+===== Conclusion
+
+Requirement dependency mapping helps clarify how the Lost & Found system should be developed and integrated. The requirements are interconnected, and several features only become meaningful when earlier supporting requirements are already in place.
+
+By documenting prerequisite, enabling, bidirectional, and integration dependencies, the project gains a clearer understanding of implementation order, cross-team coordination needs, and architectural relationships between modules. This strengthens traceability and supports more organized development of the Lost & Found platform.
+---
