@@ -35,8 +35,8 @@ function StatCard({ value, label, icon, color }: StatCardProps) {
       <h3 className="stat-value">{value}</h3>
       <p className="stat-label">{label}</p>
     </article>
-  );
-}
+  );}
+
 
 function formatWorkoutDate(dateString: string | null | undefined) {
   if (!dateString) return "—";
